@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold Trading</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#121214',
+                        darkcard: '#1a1a1e',
+                        gold: '#f39c12',
+                        goldhover: '#d35400'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        body { background-color: #121214; color: #ffffff; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-darkbg text-white min-h-screen flex flex-col justify-between select-none">
+
+    <div id="auth-screen" class="fixed inset-0 bg-darkbg z-50 flex flex-col justify-center items-center p-4 hidden">
+        <div class="bg-darkcard p-6 rounded-2xl w-full max-w-md border border-gray-800 shadow-xl">
+            <div class="text-center mb-6">
+                <span class="text-3xl font-bold text-gold tracking-wider">GOLD TRADING</span>
+                <p id="auth-title" class="text-gray-400 mt-2 text-sm text-lang" data-th="เข้าสู่ระบบ" data-en="Login" data-cn="登录">เข้าสู่ระบบ</p>
+            </div>
+            
+            <div class="flex bg-darkbg p-1 rounded-xl mb-4">
+                <button onclick="switchAuthMode('login')" id="btn-tab-login" class="w-1/2 py-2 text-sm rounded-lg bg-gold text-black font-bold transition-all text-lang" data-th="เข้าสู่ระบบ" data-en="Login" data-cn="登录">เข้าสู่ระบบ</button>
+                <button onclick="switchAuthMode('signup')" id="btn-tab-signup" class="w-1/2 py-2 text-sm rounded-lg text-gray-400 font-medium transition-all text-lang" data-th="สมัครสมาชิก" data-en="Sign Up" data-cn="注册">สมัครสมาชิก</button>
+            </div>
+
+            <div class="space-y-4">
+                <div id="uid-input-container">
+                    <label class="block text-xs text-gray-400 mb-1 text-lang" data-th="UID / เบอร์โทร / อีเมล" data-en="UID / Phone / Email" data-cn="UID / 手机 / 邮箱">UID / เบอร์โทร / อีเมล</label>
+                    <input type="text" id="auth-identity" class="w-full bg-darkbg border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-gold">
+                </div>
+                <div id="signup-fields" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1 text-lang" data-th="ชื่อผู้ใช้งาน *" data-en="Username *" data-cn="用户名 *">ชื่อผู้ใช้งาน *</label>
+                        <input type="text" id="reg-name" class="w-full bg-darkbg border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1 text-lang" data-th="เบอร์โทรศัพท์ (ไม่บังคับ)" data-en="Phone (Optional)" data-cn="手机号 (选填)">เบอร์โทรศัพท์ (ไม่บังคับ)</label>
+                        <input type="text" id="reg-phone" class="w-full bg-darkbg border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1 text-lang" data-th="อีเมล (ไม่บังคับ)" data-en="Email (Optional)" data-cn="邮箱 (选填)">อีเมล (ไม่บังคับ)</label>
+                        <input type="email" id="reg-email" class="w-full bg-darkbg border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-gold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1 text-lang" data-th="รหัสผ่าน (6 หลักขึ้นไป) *" data-en="Password (6+ chars) *" data-cn="密码 (6位以上) *">รหัสผ่าน (6 หลักขึ้นไป) *</label>
+                    <input type="password" id="auth-password" class="w-full bg-darkbg border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-gold">
+                </div>
+                
+                <button onclick="handleAuthSubmit()" class="w-full bg-gold hover:bg-yellow-600 text-black font-bold py-3 rounded-xl mt-4 transition shadow-lg text-lang" id="btn-auth-submit" data-th="ตกลง" data-en="Submit" data-cn="确定">ตกลง</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="reg-success-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[60] flex justify-center items-center p-4 hidden">
+        <div class="bg-darkcard p-6 rounded-2xl w-full max-w-sm border border-gray-800 text-center shadow-2xl">
+            <div class="w-16 h-16 bg-green-500/20 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl animate-bounce">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2 text-lang" data-th="ลงทะเบียนสำเร็จ!" data-en="Registration Success!" data-cn="注册成功！">ลงทะเบียนสำเร็จ!</h3>
+            <p id="reg-success-uid" class="text-gray-300 text-sm mb-6"></p>
+            <button onclick="closeRegModal()" class="w-full bg-gold text-black font-bold py-3 rounded-xl hover:bg-yellow-600 transition">OK</button>
+        </div>
+    </div>
+
+
+    <header class="bg-darkcard border-b border-gray-800 px-4 py-3 sticky top-0 z-40 flex justify-between items-center">
+        <div onclick="triggerAdminEgg()" class="flex items-center gap-2 cursor-pointer active:scale-95 transition">
+            <div class="bg-gold text-black font-extrabold w-9 h-9 rounded-xl flex items-center justify-center shadow-md shadow-gold/20 text-lg">GT</div>
+            <span class="font-bold tracking-wider hidden sm:inline">GOLD TRADING</span>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="relative inline-block text-left">
+                <button onclick="toggleLangDropdown()" class="bg-darkbg border border-gray-700 rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5 hover:border-gray-500">
+                    <i class="fa-solid fa-globe text-gold"></i>
+                    <span id="current-lang-label">TH</span>
+                </button>
+                <div id="lang-dropdown" class="absolute right-0 mt-2 w-28 bg-darkcard border border-gray-800 rounded-xl shadow-xl hidden z-50">
+                    <button onclick="changeLanguage('th')" class="w-full text-left px-4 py-2 text-xs hover:bg-darkbg text-white rounded-t-xl">ไทย</button>
+                    <button onclick="changeLanguage('en')" class="w-full text-left px-4 py-2 text-xs hover:bg-darkbg text-white">English</button>
+                    <button onclick="changeLanguage('cn')" class="w-full text-left px-4 py-2 text-xs hover:bg-darkbg text-white rounded-b-xl">中文</button>
+                </div>
+            </div>
+            <button id="btn-logout" onclick="logoutUser()" class="text-xs text-red-400 hover:text-red-500 bg-red-500/10 px-2.5 py-1.5 rounded-lg hidden text-lang" data-th="ออกจากระบบ" data-en="Log out" data-cn="登出">ออกจากระบบ</button>
+        </div>
+    </header>
+
+
+    <main class="flex-1 overflow-y-auto max-w-md w-full mx-auto px-4 py-4 pb-24 hide-scrollbar">
+        
+        <div id="view-home" class="view-panel space-y-5">
+            <div class="relative rounded-2xl overflow-hidden h-40 bg-gradient-to-r from-yellow-600 to-amber-900 border border-yellow-600/30 shadow-lg">
+                <div id="carousel-container" class="h-full flex transition-transform duration-700 ease-in-out">
+                    <div class="min-w-full h-full p-4 flex flex-col justify-end bg-black/40 bg-cover bg-center" style="background-image: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0)), url('https://images.unsplash.com/photo-1610374792793-f016b77ca51a?q=80&w=600&auto=format&fit=crop');">
+                        <span class="bg-gold text-black text-[10px] font-bold px-2 py-0.5 rounded w-max mb-1 text-lang" data-th="ข่าวเด่น" data-en="Hot News" data-cn="热点新闻">ข่าวเด่น</span>
+                        <h4 class="font-bold text-sm sm:text-base text-white text-lang" data-th="ราคาทองคำโลกพุ่งทุบสถิติใหม่ขานรับดอกเบี้ยลด!" data-en="Global gold price hits historic high on rate cuts!" data-cn="全球金价因降息创历史新高！">ราคาทองคำโลกพุ่งทุบสถิติใหม่ขานรับดอกเบี้ยลด!</h4>
+                    </div>
+                    <div class="min-w-full h-full p-4 flex flex-col justify-end bg-black/40 bg-cover bg-center" style="background-image: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0)), url('https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?q=80&w=600&auto=format&fit=crop');">
+                        <span class="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded w-max mb-1 text-lang" data-th="บทวิเคราะห์" data-en="Analysis" data-cn="市场分析">บทวิเคราะห์</span>
+                        <h4 class="font-bold text-sm sm:text-base text-white text-lang" data-th="นักวิเคราะห์คาด ทองคำยังไปได้ไกลในไตรมาสนี้" data-en="Analysts expect gold to surge higher this quarter" data-cn="分析师预计本季度金价将继续飙升">นักวิเคราะห์คาด ทองคำยังไปได้ไกลในไตรมาสนี้</h4>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <h3 class="text-base font-bold text-gold flex items-center gap-2">
+                    <i class="fa-solid fa-newspaper"></i> <span class="text-lang" data-th="คลังข่าวสารทองคำ" data-en="Gold News Feed" data-cn="黄金新闻资讯">คลังข่าวสารทองคำ</span>
+                </h3>
+                
+                <div class="bg-darkcard border border-gray-800 rounded-xl p-3 flex gap-3 items-center">
+                    <img src="https://images.unsplash.com/photo-1599733589046-10c005739ef9?q=80&w=150&auto=format&fit=crop" class="w-16 h-16 rounded-lg object-cover">
+                    <div class="flex-1">
+                        <h5 class="text-xs font-semibold text-white text-lang" data-th="ธนาคารกลางทั่วโลกแห่ตุนทองคำเพิ่มความมั่นคง" data-en="Central banks globally accumulate gold reserves" data-cn="全球央行纷纷增持黄金以储备安全">ธนาคารกลางทั่วโลกแห่ตุนทองคำเพิ่มความมั่นคง</h5>
+                        <p class="text-[10px] text-gray-500 mt-1">10 mins ago</p>
+                    </div>
+                </div>
+                <div class="bg-darkcard border border-gray-800 rounded-xl p-3 flex gap-3 items-center">
+                    <img src="https://images.unsplash.com/photo-1618042164219-62c820f10723?q=80&w=150&auto=format&fit=crop" class="w-16 h-16 rounded-lg object-cover">
+                    <div class="flex-1">
+                        <h5 class="text-xs font-semibold text-white text-lang" data-th="อัตราเงินเฟ้อสหรัฐฯ ส่งผลให้ดอลลาร์อ่อนค่า ดันราคาทองคำปรับตัวขึ้น" data-en="US inflation weakens dollar, pushing gold price up" data-cn="美国通胀导致美元走软，推高黄金价格">อัตราเงินเฟ้อสหรัฐฯ ส่งผลให้ดอลลาร์อ่อนค่า ดันราคาทองคำปรับตัวขึ้น</h5>
+                        <p class="text-[10px] text-gray-500 mt-1">1 hour ago</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-trade" class="view-panel space-y-4 hidden">
+            <div class="bg-white rounded-2xl p-2 overflow-hidden shadow-inner relative">
+                <div id="container" class="w-full h-64"></div>
+                <div class="absolute top-2 left-4 bg-white/80 px-2 py-0.5 rounded text-[10px] text-black font-bold border border-gray-300">GOLD / USD (Real-time)</div>
+            </div>
+
+            <div class="bg-darkcard border border-gray-800 rounded-2xl p-4 shadow-xl space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs text-gray-400 text-lang" data-th="ยอดเงินที่ใช้ได้" data-en="Available Balance" data-cn="可用余额">ยอดเงินที่ใช้ได้</span>
+                    <span class="text-base font-bold text-gold" id="trade-user-balance">$0.00</span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="openOrderModal('buy')" class="bg-[#26a69a] hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition text-lang" data-th="รับซื้อ (Buy)" data-en="Buy" data-cn="买入 (Buy)">รับซื้อ (Buy)</button>
+                    <button onclick="openOrderModal('sell')" class="bg-[#ef5350] hover:bg-rose-600 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition text-lang" data-th="ขายออก (Sell)" data-en="Sell" data-cn="卖出 (Sell)">ขายออก (Sell)</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="order-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+            <div class="bg-darkcard w-full max-w-md rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-800 p-5 space-y-4 shadow-2xl animate-slide-up">
+                <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                    <h3 id="order-modal-title" class="font-bold text-base">ส่งคำสั่งเทรด</h3>
+                    <button onclick="closeOrderModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-400 mb-2 text-lang" data-th="เลือกแพ็กเกจเวลาและผลกำไร" data-en="Select Time & Profit Package" data-cn="选择时间与收益套餐">เลือกแพ็กเกจเวลาและผลกำไร</label>
+                    <div class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1 hide-scrollbar">
+                        <button onclick="selectPackage(1, 100, 15)" class="pkg-btn border border-gray-700 bg-darkbg p-2.5 rounded-xl text-left hover:border-gold transition flex flex-col">
+                            <span class="text-xs font-bold text-white text-lang" data-th="1 นาที" data-en="1 Min" data-cn="1 分钟">1 นาที</span>
+                            <span class="text-[11px] text-gray-400 mt-0.5">ทุน: $100 | กำไร: 15%</span>
+                        </button>
+                        <button onclick="selectPackage(2, 3000, 25)" class="pkg-btn border border-gray-700 bg-darkbg p-2.5 rounded-xl text-left hover:border-gold transition flex flex-col">
+                            <span class="text-xs font-bold text-white text-lang" data-th="2 นาที" data-en="2 Mins" data-cn="2 分钟">2 นาที</span>
+                            <span class="text-[11px] text-gray-400 mt-0.5">ทุน: $3,000 | กำไร: 25%</span>
+                        </button>
+                        <button onclick="selectPackage(3, 6000, 35)" class="pkg-btn border border-gray-700 bg-darkbg p-2.5 rounded-xl text-left hover:border-gold transition flex flex-col">
+                            <span class="text-xs font-bold text-white text-lang" data-th="3 นาที" data-en="3 Mins" data-cn="3 分钟">3 นาที</span>
+                            <span class="text-[11px] text-gray-400 mt-0.5">ทุน: $6,000 | กำไร: 35%</span>
+                        </button>
+                        <button onclick="selectPackage(4, 12000, 45)" class="pkg-btn border border-gray-700 bg-darkbg p-2.5 rounded-xl text-left hover:border-gold transition flex flex-col">
+                            <span class="text-xs font-bold text-white text-lang" data-th="4 นาที" data-en="4 Mins" data-cn="4 分钟">4 นาที</span>
+                            <span class="text-[11px] text-gray-400 mt-0.5">ทุน: $12,000 | กำไร: 45%</span>
+                        </button>
+                        <button onclick="selectPackage(5, 30000, 55)" class="pkg-btn border border-gray-700 bg-darkbg p-2.5 rounded-xl text-left hover:border-gold transition flex flex-col">
+                            <span class="text-xs font-bold text-white text-lang" data-th="5 นาที" data-en="5 Mins" data-cn="5 分钟">5 นาที</span>
+                            <span class="text-[11px] text-gray-400 mt-0.5">ทุน: $30,000 | กำไร: 55%</span>
+                        </button>
+                        <button onclick="selectPackage(6, 60000, 65)" class="pkg-btn border border-gray-700 bg-darkbg p-2.5 rounded-xl text-left hover:border-gold transition flex flex-col">
+                            <span class="text-xs font-bold text-white text-lang" data-th="6 นาที" data-en="6 Mins" data-cn="6 分钟">6 นาที</span>
+                            <span class="text-[11px] text-gray-400 mt-0.5">ทุน: $60,000 | กำไร: 65%</span>
+                        </button>
+                        <button onclick="selectPackage(10, 100000, 80)" class="pkg-btn col-span-2 border border-yellow-600 bg-yellow-600/10 p-2.5 rounded-xl text-left hover:bg-yellow-600/20 transition flex justify-between items-center">
+                            <div>
+                                <span class="text-xs font-bold text-gold">VIP 10 นาที</span>
+                                <p class="text-[11px] text-gray-300 mt-0.5">ทุน: $100,000 | กำไร: 80%</p>
+                            </div>
+                            <i class="fa-solid fa-crown text-gold"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1 text-lang" data-th="ระบุจำนวนเงินทุนด้วยตนเอง ($)" data-en="Custom Investment Amount ($)" data-cn="自定义投资金额 ($)">ระบุจำนวนเงินทุนด้วยตนเอง ($)</label>
+                    <input type="number" id="trade-amount" class="w-full bg-darkbg border border-gray-700 rounded-xl p-3 text-white font-bold focus:outline-none focus:border-gold" placeholder="0.00">
+                </div>
+
+                <button onclick="confirmTrade()" class="w-full bg-gold hover:bg-yellow-600 text-black font-extrabold py-3.5 rounded-xl transition shadow-lg text-lang" data-th="ยืนยันการเทรด" data-en="Confirm Trade" data-cn="确认交易">ยืนยันการเทรด</button>
+            </div>
+        </div>
+
+        <div id="countdown-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex flex-col justify-center items-center p-4 hidden">
+            <div class="text-center space-y-4">
+                <h4 class="text-lg font-bold tracking-wider text-gray-400 text-lang" data-th="กำลังประมวลผลการคำสั่งซื้อขาย..." data-en="Processing Trade Order..." data-cn="正在处理交易订单...">กำลังประมวลผลการคำสั่งซื้อขาย...</h4>
+                <div class="relative w-40 h-40 mx-auto flex items-center justify-center">
+                    <svg class="w-full h-full transform -rotate-90">
+                        <circle cx="80" cy="80" r="70" stroke="#1a1a1e" stroke-width="8" fill="transparent"/>
+                        <circle id="countdown-progress" cx="80" cy="80" r="70" stroke="#f39c12" stroke-width="8" fill="transparent" stroke-dasharray="440" stroke-dashoffset="0" class="transition-all duration-1000 ease-linear"/>
+                    </svg>
+                    <span id="countdown-number" class="absolute text-4xl font-extrabold text-white">0s</span>
+                </div>
+                <p id="countdown-detail" class="text-sm text-gray-400"></p>
+            </div>
+        </div>
+
+        <div id="result-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex justify-center items-center p-4 hidden">
+            <div class="bg-darkcard border border-gray-800 rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl relative overflow-hidden">
+                <div id="result-glow" class="absolute -top-24 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full filter blur-3xl opacity-30"></div>
+                
+                <div id="result-icon-box" class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl"></div>
+                <h2 id="result-title" class="text-2xl font-black mb-1"></h2>
+                <p id="result-desc" class="text-gray-400 text-sm mb-6"></p>
+                
+                <div class="bg-darkbg p-4 rounded-2xl border border-gray-800 mb-6 flex justify-around">
+                    <div>
+                        <span class="block text-[10px] text-gray-500 text-lang" data-th="ทุนคงคลัง" data-en="Invested" data-cn="投入资金">ทุนคงคลัง</span>
+                        <span id="result-invest" class="font-bold text-white"></span>
+                    </div>
+                    <div class="border-r border-gray-800"></div>
+                    <div>
+                        <span class="block text-[10px] text-gray-500 text-lang" data-th="ผลกำไรสุทธิ" data-en="Payout" data-cn="获得收益">ผลกำไรสุทธิ</span>
+                        <span id="result-payout" class="font-bold"></span>
+                    </div>
+                </div>
+                
+                <button onclick="closeResultModal()" class="w-full bg-gold text-black font-bold py-3.5 rounded-xl hover:bg-yellow-600 transition shadow-lg">OK</button>
+            </div>
+        </div>
+
+
+        <div id="view-market" class="view-panel space-y-4 hidden">
+            <h3 class="text-base font-bold text-gold flex items-center gap-2">
+                <i class="fa-solid fa-chart-line"></i> <span class="text-lang" data-th="ราคาสินทรัพย์เรียลไทม์" data-en="Live Markets" data-cn="实时行情">ราคาสินทรัพย์เรียลไทม์</span>
+            </h3>
+            
+            <div class="bg-darkcard border border-gray-800 rounded-2xl divide-y divide-gray-800 overflow-hidden shadow-lg">
+                <div class="p-4 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-amber-500/10 text-gold flex items-center justify-center text-sm font-bold">G</div>
+                        <div>
+                            <span class="font-bold block text-sm">GOLD (XAU/USD)</span>
+                            <span class="text-[10px] text-gray-500 text-lang" data-th="ทองคำแท่ง" data-en="Gold Spot" data-cn="现货黄金">ทองคำแท่ง</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="price-gold" class="font-mono font-bold text-sm text-green-400">$2,345.50</span>
+                    </div>
+                </div>
+
+                <div class="p-4 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-yellow-500/10 text-yellow-500 flex items-center justify-center text-sm font-bold"><i class="fa-brands fa-bitcoin"></i></div>
+                        <div>
+                            <span class="font-bold block text-sm">BTC / USD</span>
+                            <span class="text-[10px] text-gray-500">Bitcoin</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="price-btc" class="font-mono font-bold text-sm text-green-400">$67,210.00</span>
+                    </div>
+                </div>
+
+                <div class="p-4 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center text-sm font-bold">Ξ</div>
+                        <div>
+                            <span class="font-bold block text-sm">ETH / USD</span>
+                            <span class="text-[10px] text-gray-500">Ethereum</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="price-eth" class="font-mono font-bold text-sm text-rose-400">$3,520.25</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-wallet" class="view-panel space-y-5 hidden">
+            <div class="bg-darkcard border border-gray-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <span class="text-[11px] text-gray-500">USER UID</span>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span id="wallet-uid" class="font-mono text-sm font-bold text-white">------</span>
+                            <button onclick="copyUID()" class="text-gray-400 hover:text-gold active:scale-90 transition"><i class="fa-regular fa-copy text-xs"></i></button>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="bg-gold/10 text-gold text-[10px] font-bold px-2 py-1 rounded-lg border border-gold/20">Verified Account</span>
+                    </div>
+                </div>
+                
+                <hr class="border-gray-800">
+
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-400 text-lang" data-th="ยอดเงินคงเหลือทั้งสิ้น" data-en="Total Balance" data-cn="资产总额">ยอดเงินคงเหลือทั้งสิ้น</span>
+                        <button onclick="toggleBalanceVisibility()" class="text-gray-500 hover:text-white"><i id="balance-eye" class="fa-regular fa-eye text-xs"></i></button>
+                    </div>
+                    <h2 id="wallet-balance" class="text-3xl font-black text-gold mt-1">$0.00</h2>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="openDepositChat()" class="bg-gold hover:bg-yellow-600 text-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition text-lang" data-th="ฝากเงิน" data-en="Deposit" data-cn="充值">ฝากเงิน</button>
+                    <button onclick="openWithdrawModal()" class="bg-darkbg border border-gray-700 hover:border-gray-500 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition text-lang" data-th="ถอนเงิน" data-en="Withdraw" data-cn="提现">ถอนเงิน</button>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-900/60 to-purple-900/40 border border-indigo-500/20 rounded-2xl p-4 shadow-xl flex items-center gap-4 relative overflow-hidden">
+                <div class="absolute -right-4 -bottom-4 text-indigo-500/10 text-7xl font-extrabold"><i class="fa-solid fa-gift"></i></div>
+                <div class="bg-indigo-500/20 text-indigo-300 w-12 h-12 rounded-xl flex items-center justify-center text-xl flex-shrink-0"><i class="fa-solid fa-gem animate-pulse"></i></div>
+                <div>
+                    <h4 class="font-bold text-xs text-indigo-300 tracking-wide uppercase text-lang" data-th="โปรโมชั่นฝากเงินครั้งแรก!" data-en="First Deposit Bonus!" data-cn="首次充值红利！">โปรโมชั่นฝากเงินครั้งแรก!</h4>
+                    <ul class="text-[11px] text-gray-300 mt-1 space-y-0.5 list-disc pl-4 font-medium">
+                        <li>ฝาก 300 $ รับโบนัสฟรี 100 $</li>
+                        <li>ฝาก 600 $ รับโบนัสฟรี 200 $</li>
+                        <li>ฝาก 1,200 $ รับโบนัสฟรี 600 $</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="chat-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+            <div class="bg-darkcard border border-gray-800 rounded-2xl w-full max-w-md h-[500px] flex flex-col overflow-hidden shadow-2xl">
+                <div class="p-4 bg-darkbg border-b border-gray-800 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <div class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></div>
+                        <span class="font-bold text-sm text-lang" data-th="ฝ่ายบริการลูกค้าออนไลน์" data-en="Support Chat" data-cn="在线客服">ฝ่ายบริการลูกค้าออนไลน์</span>
+                    </div>
+                    <button onclick="closeDepositChat()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 text-xs hide-scrollbar">
+                    <div class="bg-darkbg p-3 rounded-r-xl rounded-bl-xl max-w-[85%] border border-gray-800">
+                        สวัสดีค่ะ ยินดีต้อนรับสู่ฝ่ายบริการซัพพอร์ต หากต้องการฝากเงินเข้าพอร์ต กรุณาพิมพ์แจ้งความประสงค์หรือส่งภาพสลิปได้เลยค่ะ 🙏✨
+                    </div>
+                </div>
+                <div class="p-3 bg-darkbg border-t border-gray-800 space-y-2">
+                    <div id="preview-container" class="hidden relative w-16 h-16 border border-gray-700 rounded-xl overflow-hidden">
+                        <img id="chat-img-preview" class="w-full h-full object-cover">
+                        <button onclick="clearChatImage()" class="absolute top-0 right-0 bg-red-600 text-white text-[9px] px-1 rounded-bl">X</button>
+                    </div>
+                    <div class="flex gap-2 items-center">
+                        <label class="cursor-pointer bg-darkcard border border-gray-700 hover:border-gray-500 text-gray-300 px-3 py-2.5 rounded-xl text-center flex items-center justify-center">
+                            <i class="fa-regular fa-image"></i>
+                            <input type="file" id="chat-file-input" accept="image/*" class="hidden" onchange="previewChatImage(this)">
+                        </label>
+                        <input type="text" id="chat-text-input" placeholder="พิมพ์ข้อความที่นี่..." class="flex-1 bg-darkcard border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                        <button onclick="sendChatMessage()" class="bg-gold text-black px-4 py-2.5 rounded-xl font-bold hover:bg-yellow-600"><i class="fa-regular fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="withdraw-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+            <div class="bg-darkcard border border-gray-800 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+                <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                    <h3 class="font-bold text-base text-lang" data-th="ส่งคำร้องถอนเงิน" data-en="Withdrawal Request" data-cn="申请提现">ส่งคำร้องถอนเงิน</h3>
+                    <button onclick="closeWithdrawModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <div id="bank-bind-section" class="space-y-3">
+                    <p class="text-xs text-amber-500 font-medium text-lang" data-th="* คุณต้องผูกบัญชีธนาคารในการถอนเงินครั้งแรก" data-en="* First time withdrawal requires binding a bank account." data-cn="* 首次提现需绑定银行账户">* คุณต้องผูกบัญชีธนาคารในการถอนเงินครั้งแรก</p>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">ชื่อธนาคาร / Bank Name</label>
+                        <input type="text" id="bank-name" class="w-full bg-darkbg border border-gray-700 rounded-xl p-2.5 text-xs text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">ชื่อบัญชี / Account Holder</label>
+                        <input type="text" id="bank-acc-name" class="w-full bg-darkbg border border-gray-700 rounded-xl p-2.5 text-xs text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">เลขบัญชีธนาคาร / Account Number</label>
+                        <input type="text" id="bank-acc-num" class="w-full bg-darkbg border border-gray-700 rounded-xl p-2.5 text-xs text-white focus:outline-none">
+                    </div>
+                    <button onclick="submitBankBinding()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs transition">ผูกบัญชีธนาคาร</button>
+                </div>
+
+                <div id="bank-request-section" class="hidden space-y-4">
+                    <div class="bg-darkbg p-3 rounded-xl border border-gray-800 text-xs space-y-1">
+                        <div class="flex justify-between"><span class="text-gray-500">ธนาคาร:</span> <span id="lbl-bound-bank" class="font-bold"></span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">ชื่อบัญชี:</span> <span id="lbl-bound-name" class="font-bold"></span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">เลขบัญชี:</span> <span id="lbl-bound-num" class="font-mono text-gold"></span></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">จำนวนเงินที่ต้องการถอน ($)</label>
+                        <input type="number" id="withdraw-amount" class="w-full bg-darkbg border border-gray-700 rounded-xl p-3 text-white font-bold focus:outline-none focus:border-gold" placeholder="0.00">
+                    </div>
+                    <div id="withdraw-status-banner" class="hidden bg-yellow-500/10 border border-yellow-500/30 text-yellow-500 rounded-xl p-3 text-center text-xs font-bold animate-pulse">
+                        สถานะการถอน: รอดำเนินการ...
+                    </div>
+                    <button onclick="submitWithdrawRequest()" id="btn-submit-withdraw" class="w-full bg-gold hover:bg-yellow-600 text-black font-extrabold py-3 rounded-xl transition shadow-lg">ยืนยันการถอนเงิน</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+
+    <div id="admin-dashboard" class="fixed inset-0 bg-darkbg z-50 overflow-y-auto hidden p-4 flex flex-col">
+        <header class="border-b border-gray-800 pb-3 mb-4 flex justify-between items-center flex-shrink-0">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-screwdriver-wrench text-gold text-xl"></i>
+                <h2 class="text-lg font-black tracking-wide text-white">ระบบหลังบ้านผู้ดูแลระบบ (ภาษาไทย)</h2>
+            </div>
+            <button onclick="closeAdminDashboard()" class="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">กลับหน้าแรกหลัก</button>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
+            
+            <div class="bg-darkcard border border-gray-800 rounded-2xl p-4 space-y-4">
+                <h3 class="font-bold text-sm text-gold border-b border-gray-800 pb-2"><i class="fa-solid fa-sliders mr-2"></i>ตั้งค่าระบบและผลควบคุม</h3>
+                
+                <div class="space-y-2">
+                    <label class="block text-xs text-gray-400">ระบบกำหนดล็อกผลลัพธ์การเทรด (คุมเบ็ดเสร็จ)</label>
+                    <div class="grid grid-cols-3 gap-1 bg-darkbg p-1 rounded-xl border border-gray-800">
+                        <button onclick="setTradeLock('normal')" id="lock-normal" class="admin-lock-btn py-1.5 text-xs rounded-lg font-bold bg-gold text-black">ปกติ (สุ่ม)</button>
+                        <button onclick="setTradeLock('win')" id="lock-win" class="admin-lock-btn py-1.5 text-xs rounded-lg font-bold text-gray-400 hover:text-white">บังคับกำไร</button>
+                        <button onclick="setTradeLock('lose')" id="lock-lose" class="admin-lock-btn py-1.5 text-xs rounded-lg font-bold text-gray-400 hover:text-white">บังคับขาดทุน</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-2">
+                    <label class="block text-xs text-gray-400">เปลี่ยนรหัสผ่านแอดมิน</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="admin-new-pass" placeholder="รหัสใหม่..." class="flex-1 bg-darkbg border border-gray-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                        <button onclick="changeAdminPassword()" class="bg-blue-600 text-white font-bold px-3 py-2 rounded-xl text-xs hover:bg-blue-700">บันทึก</button>
+                    </div>
+                </div>
+
+                <button onclick="adminLogout()" class="w-full bg-red-600/20 hover:bg-red-600 border border-red-600/40 text-red-400 hover:text-white py-2 rounded-xl text-xs font-bold transition">ออกจากระบบผู้ดูแล (Clear Session)</button>
+            </div>
+
+            <div class="bg-darkcard border border-gray-800 rounded-2xl p-4 flex flex-col h-[400px] md:h-auto">
+                <h3 class="font-bold text-sm text-gold border-b border-gray-800 pb-2 mb-3"><i class="fa-solid fa-users mr-2"></i>ฐานข้อมูลผู้เล่นทั้งหมด (เม็ดครบถ้วน)</h3>
+                <div id="admin-user-list" class="flex-1 overflow-y-auto space-y-2 pr-1 hide-scrollbar">
+                    </div>
+            </div>
+
+            <div class="bg-darkcard border border-gray-800 rounded-2xl p-4 flex flex-col h-[400px] md:h-auto">
+                <h3 class="font-bold text-sm text-gold border-b border-gray-800 pb-2 mb-3"><i class="fa-solid fa-headset mr-2"></i>ศูนย์รับแชทซัพพอร์ตลูกค้า</h3>
+                <div id="admin-chat-header" class="text-xs text-gray-400 mb-2 font-bold">เลือกผู้เล่นเพื่อเปิดแชท:</div>
+                <div id="admin-chat-thread" class="flex-1 bg-darkbg border border-gray-800 rounded-xl p-3 overflow-y-auto space-y-3 text-xs hide-scrollbar">
+                    <p class="text-center text-gray-600 mt-8">กรุณาเลือกผู้เล่นด้านบนเพื่อเริ่มการสนทนา</p>
+                </div>
+                <div class="mt-3 flex gap-2">
+                    <input type="text" id="admin-chat-input" placeholder="ตอบกลับผู้เล่น..." class="flex-1 bg-darkbg border border-gray-700 rounded-xl p-2 text-xs text-white focus:outline-none">
+                    <button onclick="sendAdminChatMessage()" class="bg-gold text-black font-bold px-3 py-2 rounded-xl text-xs"><i class="fa-regular fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <nav class="bg-darkcard border-t border-gray-800 max-w-md w-full mx-auto fixed bottom-0 left-1/2 -translate-x-1/2 z-40 grid grid-cols-4 py-2 text-center text-gray-400">
+        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center gap-0.5 text-gold font-medium active:scale-95 transition">
+            <i class="fa-solid fa-house-chimney text-base"></i>
+            <span class="text-[10px] text-lang" data-th="หน้าหลัก" data-en="Home" data-cn="首页">หน้าหลัก</span>
+        </button>
+        <button onclick="switchTab('trade')" id="nav-trade" class="flex flex-col items-center justify-center gap-0.5 hover:text-white active:scale-95 transition">
+            <i class="fa-solid fa-chart-candlestick text-base"></i>
+            <span class="text-[10px] text-lang" data-th="หน้าเทรด" data-en="Trade" data-cn="交易">หน้าเทรด</span>
+        </button>
+        <button onclick="switchTab('market')" id="nav-market" class="flex flex-col items-center justify-center gap-0.5 hover:text-white active:scale-95 transition">
+            <i class="fa-solid fa-list-ul text-base"></i>
+            <span class="text-[10px] text-lang" data-th="หน้าราคา" data-en="Market" data-cn="行情">หน้าราคา</span>
+        </button>
+        <button onclick="switchTab('wallet')" id="nav-wallet" class="flex flex-col items-center justify-center gap-0.5 hover:text-white active:scale-95 transition">
+            <i class="fa-solid fa-wallet text-base"></i>
+            <span class="text-[10px] text-lang" data-th="กระเป๋าเงิน" data-en="Wallet" data-cn="资产">กระเป๋าเงิน</span>
+        </button>
+    </nav>nav>
+
+
+    <script>
+        // ----------------- APP STATE -----------------
+        let db = JSON.parse(localStorage.getItem('gt_database')) || {
+            users: {}, // stores client database: key=UID {uid, password, name, phone, email, balance, bank:{}, withdrawStatus, messages:[]}
+            adminPass: "Admin888",
+            tradeLockSetting: "normal" // win, lose, normal
+        };
+        
+        let session = JSON.parse(localStorage.getItem('gt_session')) || { currentUserUid: null, isAdmin: false };
+        let activeTab = 'home';
+        let currentLang = 'th';
+        let chartInstance = null;
+        let selectedTradePackage = null;
+        let logoClickCount = 0;
+        let logoClickTimeout = null;
+        let adminSelectedUserUid = null;
+
+        // Save helper
+        function saveDB() { localStorage.setItem('gt_database', JSON.stringify(db)); }
+        function saveSession() { localStorage.setItem('gt_session', JSON.stringify(session)); }
+
+        // ----------------- INITIALIZER -----------------
+        window.addEventListener('DOMContentLoaded', () => {
+            initTradingViewChart();
+            startCarousel();
+            startRealTimePrices();
+            changeLanguage(currentLang);
+            updateUIState();
+            renderAdminDashboard();
+        });
+
+        // ----------------- LANGUAGE CONFIG -----------------
+        function toggleLangDropdown() {
+            document.getElementById('lang-dropdown').classList.toggle('hidden');
+        }
+        function changeLanguage(lang) {
+            currentLang = lang;
+            document.getElementById('current-lang-label').innerText = lang.toUpperCase();
+            document.getElementById('lang-dropdown').classList.add('hidden');
+            
+            document.querySelectorAll('.text-lang').forEach(el => {
+                if(el.dataset[lang]) el.innerText = el.dataset[lang];
+            });
+        }
+
+        // ----------------- UI CONTROL FUNCTIONS -----------------
+        function switchTab(tabId) {
+            // Guard conditions check: Wallet or Profile screen redirect
+            if ((tabId === 'trade' || tabId === 'wallet') && !session.currentUserUid) {
+                openAuthScreen();
+                return;
+            }
+            
+            activeTab = tabId;
+            document.querySelectorAll('.view-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            // Toggle active nav highlight color styling
+            const navs = ['home', 'trade', 'market', 'wallet'];
+            navs.forEach(n => {
+                const navBtn = document.getElementById(`nav-${n}`);
+                if(n === tabId) {
+                    navBtn.classList.remove('text-gray-400', 'hover:text-white');
+                    navBtn.classList.add('text-gold');
+                } else {
+                    navBtn.classList.remove('text-gold');
+                    navBtn.classList.add('text-gray-400', 'hover:text-white');
+                }
+            });
+
+            if(tabId === 'trade' && chartInstance) {
+                chartInstance.timeScale().fitContent();
+            }
+        }
+
+        function updateUIState() {
+            if (session.currentUserUid) {
+                const user = db.users[session.currentUserUid];
+                document.getElementById('btn-logout').classList.remove('hidden');
+                document.getElementById('wallet-uid').innerText = user.uid;
+                document.getElementById('trade-user-balance').innerText = `$${user.balance.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+                updateWalletBalanceDisplay();
+            } else {
+                document.getElementById('btn-logout').classList.add('hidden');
+                document.getElementById('wallet-uid').innerText = '------';
+                document.getElementById('trade-user-balance').innerText = '$0.00';
+                document.getElementById('wallet-balance').innerText = '$0.00';
+            }
+        }
+
+        let isBalanceVisible = true;
+        function toggleBalanceVisibility() {
+            isBalanceVisible = !isBalanceVisible;
+            const eye = document.getElementById('balance-eye');
+            if (isBalanceVisible) {
+                eye.className = "fa-regular fa-eye text-xs";
+            } else {
+                eye.className = "fa-regular fa-eye-slash text-xs";
+            }
+            updateWalletBalanceDisplay();
+        }
+
+        function updateWalletBalanceDisplay() {
+            const balLabel = document.getElementById('wallet-balance');
+            if(!session.currentUserUid) { balLabel.innerText = "$0.00"; return; }
+            const bal = db.users[session.currentUserUid].balance;
+            if(isBalanceVisible) {
+                balLabel.innerText = `$${bal.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+            } else {
+                balLabel.innerText = `****** $`;
+            }
+        }
+
+        // ----------------- AUTH LOGIC -----------------
+        let authMode = 'login';
+        function openAuthScreen() { document.getElementById('auth-screen').classList.remove('hidden'); }
+        function closeAuthScreen() { document.getElementById('auth-screen').classList.add('hidden'); }
+        
+        function switchAuthMode(mode) {
+            authMode = mode;
+            const btnLogin = document.getElementById('btn-tab-login');
+            const btnSignup = document.getElementById('btn-tab-signup');
+            const signupFields = document.getElementById('signup-fields');
+            const uidInput = document.getElementById('uid-input-container');
+            const authTitle = document.getElementById('auth-title');
+
+            if(mode === 'login') {
+                btnLogin.className = "w-1/2 py-2 text-sm rounded-lg bg-gold text-black font-bold transition-all";
+                btnSignup.className = "w-1/2 py-2 text-sm rounded-lg text-gray-400 font-medium transition-all";
+                signupFields.classList.add('hidden');
+                uidInput.classList.remove('hidden');
+                authTitle.innerText = "เข้าสู่ระบบ";
+            } else {
+                btnSignup.className = "w-1/2 py-2 text-sm rounded-lg bg-gold text-black font-bold transition-all";
+                btnLogin.className = "w-1/2 py-2 text-sm rounded-lg text-gray-400 font-medium transition-all";
+                signupFields.classList.remove('hidden');
+                uidInput.classList.add('hidden');
+                authTitle.innerText = "สมัครสมาชิกใหม่";
+            }
+        }
+
+        function handleAuthSubmit() {
+            const password = document.getElementById('auth-password').value;
+            if(password.length < 6) { alert('รหัสผ่านต้องมี 6 หลักขึ้นไป!'); return; }
+
+            if(authMode === 'signup') {
+                const name = document.getElementById('reg-name').value;
+                const phone = document.getElementById('reg-phone').value;
+                const email = document.getElementById('reg-email').value;
+                if(!name) { alert('กรุณากรอกชื่อผู้ใช้งาน!'); return; }
+
+                // Generate random unique 6 digit UID
+                let generatedUid = Math.floor(100000 + Math.random() * 900000).toString();
+                while(db.users[generatedUid]) {
+                    generatedUid = Math.floor(100000 + Math.random() * 900000).toString();
+                }
+
+                db.users[generatedUid] = {
+                    uid: generatedUid,
+                    password: password,
+                    name: name,
+                    phone: phone || null,
+                    email: email || null,
+                    balance: 0.00,
+                    bank: null,
+                    withdrawStatus: null,
+                    messages: []
+                };
+                saveDB();
+                
+                // Show Special Registration Modal
+                document.getElementById('reg-success-uid').innerText = `UID ของคุณคือ: ${generatedUid} \nกรุณาจดจำไว้สำหรับเข้าสู่ระบบ`;
+                document.getElementById('reg-success-modal').classList.remove('hidden');
+                
+                // Clear inputs
+                document.getElementById('reg-name').value = '';
+                document.getElementById('reg-phone').value = '';
+                document.getElementById('reg-email').value = '';
+                document.getElementById('auth-password').value = '';
+            } else {
+                // Login Flow Check
+                const identity = document.getElementById('auth-identity').value.trim();
+                let foundUser = null;
+                
+                for(let u in db.users) {
+                    if(db.users[u].uid === identity || (db.users[u].phone && db.users[u].phone === identity) || (db.users[u].email && db.users[u].email === identity)) {
+                        if(db.users[u].password === password) {
+                            foundUser = db.users[u];
+                            break;
+                        }
+                    }
+                }
+
+                if(foundUser) {
+                    session.currentUserUid = foundUser.uid;
+                    saveSession();
+                    closeAuthScreen();
+                    updateUIState();
+                    renderAdminDashboard(); // Refresh admin tracking viewport
+                    alert('เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับค่ะ!');
+                } else {
+                    alert('ลงทะเบียนไม่สำเร็จ หรือข้อมูลการเข้าสู่ระบบไม่ถูกต้อง!');
+                }
+            }
+        }
+
+        function closeRegModal() {
+            document.getElementById('reg-success-modal').classList.add('hidden');
+            switchAuthMode('login');
+        }
+
+        function logoutUser() {
+            session.currentUserUid = null;
+            saveSession();
+            updateUIState();
+            switchTab('home');
+        }
+
+        // ----------------- TRADING PLATFORM SYSTEM -----------------
+        function initTradingViewChart() {
+            const chartOptions = { 
+                layout: { textColor: 'black', background: { type: 'solid', color: 'white' } },
+                grid: { vertLines: { color: '#f0f0f0' }, horzLines: { color: '#f0f0f0' } },
+                timeScale: { borderVisible: false }
+            };
+            chartInstance = LightweightCharts.createChart(document.getElementById('container'), chartOptions);
+            const candlestickSeries = chartInstance.addSeries(LightweightCharts.CandlestickSeries, { 
+                upColor: '#26a69a', downColor: '#ef5350', borderVisible: false, wickUpColor: '#26a69a', wickDownColor: '#ef5350' 
+            });
+
+            const data = [
+                { open: 2335.10, high: 2340.63, low: 2330.49, close: 2332.55, time: 1642427876 }, 
+                { open: 2332.55, high: 2345.30, low: 2331.42, close: 2342.94, time: 1642514276 }, 
+                { open: 2342.94, high: 2348.17, low: 2340.92, close: 2341.78, time: 1642600676 }, 
+                { open: 2341.78, high: 2355.59, low: 2338.18, close: 2339.51, time: 1642687076 }, 
+                { open: 2339.51, high: 2346.46, low: 2335.10, close: 2345.17, time: 1642773476 }, 
+                { open: 2345.17, high: 2358.96, low: 2344.16, close: 2350.47, time: 1642859876 }, 
+                { open: 2350.47, high: 2362.39, low: 2349.40, close: 2358.81, time: 1642946276 }, 
+                { open: 2358.81, high: 2366.60, low: 2352.30, close: 2355.75, time: 1643032676 }, 
+                { open: 2355.75, high: 2369.60, low: 2354.49, close: 2362.93, time: 1643119076 }, 
+                { open: 2362.93, high: 2368.53, low: 2360.76, close: 2365.96, time: 1643205476 }
+            ];
+
+            candlestSeries.setData(data);
+            chartInstance.timeScale().fitContent();
+
+            // Fake candle updater ticks
+            setInterval(() => {
+                if(activeTab === 'trade') {
+                    const last = data[data.length - 1];
+                    const randomMovement = (Math.random() - 0.5) * 5;
+                    last.close += randomMovement;
+                    if(last.close > last.high) last.high = last.close;
+                    if(last.close < last.low) last.low = last.close;
+                    candlestSeries.update(last);
+                }
+            }, 2000);
+        }
+
+        function openOrderModal(side) {
+            selectedTradePackage = null;
+            document.querySelectorAll('.pkg-btn').forEach(b => b.classList.remove('border-gold', 'bg-gold/10'));
+            document.getElementById('trade-amount').value = '';
+            document.getElementById('order-modal-title').innerText = side === 'buy' ? 'ส่งคำสั่งซื้อ [รับซื้อ]' : 'ส่งคำสั่งซื้อ [ขายออก]';
+            document.getElementById('order-modal').classList.remove('hidden');
+        }
+
+        function closeOrderModal() { document.getElementById('order-modal').classList.add('hidden'); }
+
+        function selectPackage(mins, cost, profit) {
+            selectedTradePackage = { mins, cost, profit };
+            document.getElementById('trade-amount').value = cost;
+            // Highlight styling logic code
+            document.querySelectorAll('.pkg-btn').forEach(b => b.classList.remove('border-gold', 'bg-gold/10'));
+            event.currentTarget.classList.add('border-gold', 'bg-gold/10');
+        }
+
+        function confirmTrade() {
+            const amt = parseFloat(document.getElementById('trade-amount').value);
+            if(isNaN(amt) || amt <= 0) { alert('กรุณาระบุจำนวนทุนที่ถูกต้อง!'); return; }
+
+            const user = db.users[session.currentUserUid];
+            if(user.balance < amt) { alert('ยอดเงินในพอร์ตของคุณไม่เพียงพอสำหรับการเทรดนี้!'); return; }
+
+            closeOrderModal();
+            
+            // Deduct balance initially
+            user.balance -= amt;
+            saveDB();
+            updateUIState();
+
+            // Open Mock Processing Countdown Screen
+            const cdModal = document.getElementById('countdown-modal');
+            const cdNum = document.getElementById('countdown-number');
+            const cdDetail = document.getElementById('countdown-detail');
+            const circle = document.getElementById('countdown-progress');
+            
+            cdModal.classList.remove('hidden');
+            
+            // Shortened system speed visual timer down to 6s for smooth UX testing demo profile
+            let secondsLeft = 6; 
+            cdNum.innerText = `${secondsLeft}s`;
+            circle.style.strokeDashoffset = 0;
+
+            const interval = setInterval(() => {
+                secondsLeft--;
+                cdNum.innerText = `${secondsLeft}s`;
+                let offset = 440 - (440 * (6 - secondsLeft)) / 6;
+                circle.style.strokeDashoffset = offset;
+
+                if(secondsLeft <= 0) {
+                    clearInterval(interval);
+                    cdModal.classList.add('hidden');
+                    resolveTradeOutcome(amt);
+                }
+            }, 1000);
+        }
+
+        function resolveTradeOutcome(investedAmount) {
+            const user = db.users[session.currentUserUid];
+            let isWin = Math.random() > 0.5; // default random calculation 50:50
+
+            // Apply global admin overrides algorithm lock mechanism instantly
+            if(db.tradeLockSetting === 'win') isWin = true;
+            if(db.tradeLockSetting === 'lose') isWin = false;
+
+            const percentageProfit = selectedTradePackage ? selectedTradePackage.profit : 20; // default 20% profit calculation multiplier
+            let payout = 0;
+
+            const resModal = document.getElementById('result-modal');
+            const resGlow = document.getElementById('result-glow');
+            const resIconBox = document.getElementById('result-icon-box');
+            const resTitle = document.getElementById('result-title');
+            const resDesc = document.getElementById('result-desc');
+            const resInvest = document.getElementById('result-invest');
+            const resPayout = document.getElementById('result-payout');
+
+            if(isWin) {
+                payout = investedAmount + (investedAmount * (percentageProfit / 100));
+                user.balance += payout;
+                
+                resGlow.className = "absolute -top-24 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full filter blur-3xl opacity-30 bg-green-500";
+                resIconBox.className = "w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl bg-green-500/10 text-green-500";
+                resIconBox.innerHTML = '<i class="fa-solid fa-arrow-trend-up"></i>';
+                resTitle.className = "text-2xl font-black mb-1 text-green-500";
+                resTitle.innerText = "ได้กำไรสำเร็จ!";
+                resDesc.innerText = "การวิเคราะห์ตลาดคำสั่งซื้อขายของคุณถูกต้องเสร็จสิ้น";
+                resPayout.className = "font-bold text-green-400";
+                resPayout.innerText = `+$${payout.toFixed(2)}`;
+            } else {
+                payout = 0;
+                resGlow.className = "absolute -top-24 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full filter blur-3xl opacity-30 bg-red-500";
+                resIconBox.className = "w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl bg-red-500/10 text-red-500";
+                resIconBox.innerHTML = '<i class="fa-solid fa-arrow-trend-down"></i>';
+                resTitle.className = "text-2xl font-black mb-1 text-red-500";
+                resTitle.innerText = "ขาดทุน!";
+                resDesc.innerText = "ราคาตลาดทองคำผันผวนสวนทางคำสั่งซื้อขายของคุณ";
+                resPayout.className = "font-bold text-red-400";
+                resPayout.innerText = `$0.00`;
+            }
+
+            resInvest.innerText = `$${investedAmount.toFixed(2)}`;
+            saveDB();
+            updateUIState();
+            renderAdminDashboard(); // Push modifications to storage interface list view
+            resModal.classList.remove('hidden');
+        }
+
+        function closeResultModal() { document.getElementById('result-modal').classList.add('hidden'); }
+
+        // ----------------- MARKET WATCH STREAM -----------------
+        function startRealTimePrices() {
+            setInterval(() => {
+                let goldEl = document.getElementById('price-gold');
+                let btcEl = document.getElementById('price-btc');
+                let ethEl = document.getElementById('price-eth');
+
+                let gMove = (Math.random() - 0.48) * 2;
+                let bMove = (Math.random() - 0.49) * 40;
+                let eMove = (Math.random() - 0.49) * 5;
+
+                let gVal = parseFloat(goldEl.innerText.replace('$', '').replace(',', '')) + gMove;
+                let bVal = parseFloat(btcEl.innerText.replace('$', '').replace(',', '')) + bMove;
+                let eVal = parseFloat(ethEl.innerText.replace('$', '').replace(',', '')) + eMove;
+
+                stylePriceTick(goldEl, gVal, '$');
+                stylePriceTick(btcEl, bVal, '$');
+                stylePriceTick(ethEl, eVal, '$');
+            }, 1800);
+        }
+
+        function stylePriceTick(el, val, symbol) {
+            el.innerText = `${symbol}${val.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            if(Math.random() > 0.5) {
+                el.className = "font-mono font-bold text-sm text-green-400";
+            } else {
+                el.className = "font-mono font-bold text-sm text-rose-400";
+            }
+        }
+
+        // ----------------- CAROUSEL ANIMATION -----------------
+        function startCarousel() {
+            let index = 0;
+            const container = document.getElementById('carousel-container');
+            setInterval(() => {
+                index = index === 0 ? 1 : 0;
+                container.style.transform = `translateX(-${index * 100}%)`;
+            }, 5000);
+        }
+
+        // ----------------- WALLET OPERATIONS -----------------
+        function copyUID() {
+            if(!session.currentUserUid) return;
+            navigator.clipboard.writeText(session.currentUserUid);
+            alert('คัดลอก UID ลงคลิปบอร์ดแล้ว: ' + session.currentUserUid);
+        }
+
+        // Chat Support / Deposit System 
+        function openDepositChat() {
+            document.getElementById('chat-modal').classList.remove('hidden');
+            loadChatMessages();
+        }
+        function closeDepositChat() { document.getElementById('chat-modal').classList.add('hidden'); }
+
+        let chatUploadedImgBase64 = null;
+        function previewChatImage(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    chatUploadedImgBase64 = e.target.result;
+                    document.getElementById('chat-img-preview').src = chatUploadedImgBase64;
+                    document.getElementById('preview-container').classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+        function clearChatImage() {
+            chatUploadedImgBase64 = null;
+            document.getElementById('chat-file-input').value = '';
+            document.getElementById('preview-container').classList.add('hidden');
+        }
+
+        function sendChatMessage() {
+            const text = document.getElementById('chat-text-input').value.trim();
+            if(!text && !chatUploadedImgBase64) return;
+
+            const user = db.users[session.currentUserUid];
+            user.messages.push({
+                sender: 'player',
+                text: text,
+                image: chatUploadedImgBase64,
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            });
+            
+            saveDB();
+            document.getElementById('chat-text-input').value = '';
+            clearChatImage();
+            loadChatMessages();
+            renderAdminDashboard();
+        }
+
+        function loadChatMessages() {
+            const chatBox = document.getElementById('chat-messages');
+            if(!session.currentUserUid) return;
+            const msgs = db.users[session.currentUserUid].messages;
+            
+            let html = `<div class="bg-darkbg p-3 rounded-r-xl rounded-bl-xl max-w-[85%] border border-gray-800 text-gray-300">
+                สวัสดีค่ะ ยินดีต้อนรับสู่ฝ่ายบริการซัพพอร์ต หากต้องการฝากเงินเข้าพอร์ต กรุณาพิมพ์แจ้งความประสงค์หรือส่งภาพสลิปได้เลยค่ะ 🙏✨
+            </div>`;
+            
+            msgs.forEach(m => {
+                if(m.sender === 'player') {
+                    html += `<div class="flex flex-col items-end space-y-1">
+                        <div class="bg-gold text-black p-3 rounded-l-xl rounded-br-xl max-w-[85%] font-medium">
+                            ${m.text ? `<p>${m.text}</p>` : ''}
+                            ${m.image ? `<img src="${m.image}" class="mt-2 rounded-lg max-w-full h-32 object-cover">` : ''}
+                        </div>
+                        <span class="text-[9px] text-gray-500">${m.time}</span>
+                    </div>`;
+                } else {
+                    html += `<div class="flex flex-col items-start space-y-1">
+                        <div class="bg-gray-800 text-white p-3 rounded-r-xl rounded-bl-xl max-w-[85%] border border-gray-700">
+                            <p>${m.text}</p>
+                        </div>
+                        <span class="text-[9px] text-gray-500">${m.time}</span>
+                    </div>`;
+                }
+            });
+            chatBox.innerHTML = html;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Withdrawal Handling Subsystem
+        function openWithdrawModal() {
+            const user = db.users[session.currentUserUid];
+            document.getElementById('withdraw-modal').classList.remove('hidden');
+            
+            if(user.bank) {
+                document.getElementById('bank-bind-section').classList.add('hidden');
+                document.getElementById('bank-request-section').classList.remove('hidden');
+                
+                document.getElementById('lbl-bound-bank').innerText = user.bank.name;
+                document.getElementById('lbl-bound-name').innerText = user.bank.accName;
+                
+                // Privacy masking protocol 4 digits tail visible only
+                let len = user.bank.accNum.length;
+                let masked = len > 4 ? "xxxxxx" + user.bank.accNum.slice(-4) : user.bank.accNum;
+                document.getElementById('lbl-bound-num').innerText = masked;
+
+                // Checking existing request state banners
+                const statusBanner = document.getElementById('withdraw-status-banner');
+                const submitBtn = document.getElementById('btn-submit-withdraw');
+                if(user.withdrawStatus === 'pending') {
+                    statusBanner.classList.remove('hidden');
+                    submitBtn.classList.add('hidden');
+                } else {
+                    statusBanner.classList.add('hidden');
+                    submitBtn.classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('bank-bind-section').classList.remove('hidden');
+                document.getElementById('bank-request-section').classList.add('hidden');
+            }
+        }
+
+        function closeWithdrawModal() { document.getElementById('withdraw-modal').classList.add('hidden'); }
+
+        function submitBankBinding() {
+            const bName = document.getElementById('bank-name').value.trim();
+            const bAccName = document.getElementById('bank-acc-name').value.trim();
+            const bAccNum = document.getElementById('bank-acc-num').value.trim();
+
+            if(!bName || !bAccName || !bAccNum) { alert('กรุณากรอกข้อมูลธนาคารให้ครบถ้วน!'); return; }
+
+            const user = db.users[session.currentUserUid];
+            user.bank = { name: bName, accName: bAccName, accNum: bAccNum };
+            saveDB();
+            alert('ผูกบัญชีธนาคารกับระบบสำเร็จเสร็จสิ้น!');
+            openWithdrawModal(); // Toggle view re-render
+            renderAdminDashboard();
+        }
+
+        function submitWithdrawRequest() {
+            const amt = parseFloat(document.getElementById('withdraw-amount').value);
+            const user = db.users[session.currentUserUid];
+
+            if(isNaN(amt) || amt <= 0) { alert('กรุณาระบุจำนวนเงินทุนที่ต้องการถอน!'); return; }
+            if(user.balance < amt) { alert('ยอดเงินของคุณไม่เพียงพอสำหรับการส่งคำถอนเงิน!'); return; }
+
+            user.withdrawStatus = 'pending';
+            user.withdrawPendingAmount = amt;
+            saveDB();
+            
+            document.getElementById('withdraw-amount').value = '';
+            alert('ส่งคำร้องคำขอถอนเงินรอดำเนินการเสร็จสิ้นแล้ว เจ้าหน้าที่ดูแลระบบกำลังตรวจสอบค่ะ');
+            openWithdrawModal();
+            renderAdminDashboard();
+        }
+
+
+        // ----------------- EASTER EGG & ADMIN DASHBOARD -----------------
+        function triggerAdminEgg() {
+            logoClickCount++;
+            clearTimeout(logoClickTimeout);
+            logoClickTimeout = setTimeout(() => { logoClickCount = 0; }, 1200);
+
+            if(logoClickCount >= 3) {
+                logoClickCount = 0;
+                // Session Persistence verification bypass gateway
+                if(session.isAdmin) {
+                    openAdminDashboard();
+                } else {
+                    const promptPass = prompt("กรุณาระบุรหัสผ่านเข้าหลังบ้านแอดมิน (Admin Secret Key):");
+                    if(promptPass === db.adminPass) {
+                        session.isAdmin = true;
+                        saveSession();
+                        openAdminDashboard();
+                    } else if(promptPass !== null) {
+                        alert("รหัสผ่านไม่ถูกต้องสิทธิ์ปฏิเสธการเข้าถึง!");
+                    }
+                }
+            }
+        }
+
+        function openAdminDashboard() {
+            document.getElementById('admin-dashboard').classList.remove('hidden');
+            renderAdminDashboard();
+        }
+        function closeAdminDashboard() { document.getElementById('admin-dashboard').classList.add('hidden'); }
+        
+        function adminLogout() {
+            session.isAdmin = false;
+            saveSession();
+            closeAdminDashboard();
+            alert('ออกจากสถานะแอดมินเรียบร้อย');
+        }
+
+        function setTradeLock(mode) {
+            db.tradeLockSetting = mode;
+            saveDB();
+            document.querySelectorAll('.admin-lock-btn').forEach(b => {
+                b.className = "admin-lock-btn py-1.5 text-xs rounded-lg font-bold text-gray-400 hover:text-white";
+            });
+            const btnMap = { normal: 'lock-normal', win: 'lock-win', lose: 'lock-lose' };
+            document.getElementById(btnMap[mode]).className = "admin-lock-btn py-1.5 text-xs rounded-lg font-bold bg-gold text-black";
+        }
+
+        function changeAdminPassword() {
+            const p = document.getElementById('admin-new-pass').value.trim();
+            if(p.length < 4) { alert('รหัสผ่านสั้นเกินไป!'); return; }
+            db.adminPass = p;
+            saveDB();
+            document.getElementById('admin-new-pass').value = '';
+            alert('เปลี่ยนรหัสผ่านระบบหลังบ้านแอดมินหลักเรียบร้อยเป็น: ' + p);
+        }
+
+        function renderAdminDashboard() {
+            // Render Control Lock States highlights syncs
+            setTradeLock(db.tradeLockSetting);
+
+            // User list directory mapping loop compilation
+            const container = document.getElementById('admin-user-list');
+            let html = '';
+            
+            for(let key in db.users) {
+                const u = db.users[key];
+                const bInfo = u.bank ? `${u.bank.name} - ${u.bank.accNum}` : 'ยังไม่ผูก';
+                
+                html += `<div class="bg-darkbg border border-gray-800 rounded-xl p-3 space-y-2 text-xs">
+                    <div class="flex justify-between font-bold text-white bg-gray-900 p-1.5 rounded">
+                        <span>UID: ${u.uid} (${u.name})</span>
+                        <span class="text-gold">$${u.balance.toFixed(2)}</span>
+                    </div>
+                    <p class="text-gray-400">รหัสผ่านผู้ใช้: <span class="text-white font-mono font-bold">${u.password}</span></p>
+                    <p class="text-gray-400">ติดต่อ: เบอร์โทร: ${u.phone || '-'} | อีเมล: ${u.email || '-'}</p>
+                    <p class="text-gray-400">ธนาคารพ่วง: <span class="text-blue-300">${bInfo}</span></p>
+                    
+                    <div class="flex gap-1 pt-1">
+                        <input type="number" id="adj-amt-${u.uid}" placeholder="จำนวนเงิน..." class="w-1/2 bg-darkcard border border-gray-700 rounded px-2 py-1 text-[11px] text-white focus:outline-none">
+                        <button onclick="adjustUserBalance('${u.uid}', 'add')" class="bg-emerald-600 text-white font-bold px-2 py-1 rounded text-[11px] hover:bg-emerald-700">+ เติมเงิน</button>
+                        <button onclick="adjustUserBalance('${u.uid}', 'sub')" class="bg-rose-600 text-white font-bold px-2 py-1 rounded text-[11px] hover:bg-rose-700">- ตัดเงิน</button>
+                    </div>
+
+                    ${u.withdrawStatus === 'pending' ? `
+                    <div class="bg-yellow-500/10 border border-yellow-500/30 p-2 rounded flex justify-between items-center mt-1">
+                        <span class="text-yellow-500 font-bold font-mono">ถอนเงินค้าง: $${u.withdrawPendingAmount}</span>
+                        <button onclick="approveWithdrawal('${u.uid}')" class="bg-amber-500 hover:bg-amber-600 text-black font-extrabold px-3 py-1 rounded text-[11px]">อนุมัติการถอน</button>
+                    </div>
+                    ` : ''}
+
+                    <button onclick="selectAdminChatClient('${u.uid}')" class="w-full text-center mt-1 py-1 bg-gray-800 text-gray-300 rounded font-medium hover:bg-gray-700 transition block text-[11px]">เปิดประวัติแชท/คุยกับผู้เล่นนี้</button>
+                </div>`;
+            }
+            
+            if(Object.keys(db.users).length === 0) {
+                html = '<p class="text-center text-gray-600 text-xs mt-6">ไม่มีข้อมูลผู้เล่นลงทะเบียนสมัครสมาชิกในระบบในขณะนี้</p>';
+            }
+            container.innerHTML = html;
+            
+            // Sync dynamic thread message stream frame updates if client selected active target exists
+            if(adminSelectedUserUid) { loadAdminChatThread(); }
+        }
+
+        function adjustUserBalance(uid, type) {
+            const input = document.getElementById(`adj-amt-${uid}`);
+            const val = parseFloat(input.value);
+            if(isNaN(val) || val <= 0) { alert('ระบุมูลค่ายอดเงินเป็นตัวเลขที่ถูกต้องด้วยค่ะ'); return; }
+
+            if(type === 'add') {
+                db.users[uid].balance += val;
+            } else {
+                db.users[uid].balance = Math.max(0, db.users[uid].balance - val);
+            }
+            saveDB();
+            input.value = '';
+            updateUIState();
+            renderAdminDashboard();
+            alert('ทำปรับเปลี่ยนปรับปรุงยอดพอร์ตบัญชีสำเร็จ!');
+        }
+
+        function approveWithdrawal(uid) {
+            const u = db.users[uid];
+            const wAmt = u.withdrawPendingAmount;
+            
+            if(u.balance < wAmt) {
+                alert('ไม่สามารถอนุมัติได้เนื่องจากยอดเงินปัจจุบันของผู้เล่นเหลือน้อยกว่าจำนวนเงินทุนขอถอน!');
+                u.withdrawStatus = null;
+                u.withdrawPendingAmount = 0;
+                saveDB();
+                renderAdminDashboard();
+                return;
+            }
+
+            u.balance -= wAmt;
+            u.withdrawStatus = null;
+            u.withdrawPendingAmount = 0;
+            saveDB();
+            
+            updateUIState();
+            renderAdminDashboard();
+            alert('อนุมัติการถอนเงินเรียบร้อย ยอดเงินถูกหักตัดออกจากพอร์ตผู้ใช้โดยอัตโนมัติแล้วครับ');
+        }
+
+        function selectAdminChatClient(uid) {
+            adminSelectedUserUid = uid;
+            document.getElementById('admin-chat-header').innerText = `กำลังสนทนากับ UID: ${uid} (${db.users[uid].name})`;
+            loadAdminChatThread();
+        }
+
+        function loadAdminChatThread() {
+            const box = document.getElementById('admin-chat-thread');
+            if(!adminSelectedUserUid) return;
+            const msgs = db.users[adminSelectedUserUid].messages;
+
+            let html = '';
+            msgs.forEach(m => {
+                if(m.sender === 'player') {
+                    html += `<div class="flex flex-col items-start space-y-1">
+                        <span class="text-[9px] text-amber-500 font-bold">ผู้เล่นส่งมา:</span>
+                        <div class="bg-gray-800 text-white p-2.5 rounded-r-xl rounded-bl-xl max-w-[85%] border border-gray-700">
+                            ${m.text ? `<p>${m.text}</p>` : ''}
+                            ${m.image ? `<img src="${m.image}" class="mt-2 rounded-lg max-w-full h-32 object-cover cursor-pointer" onclick="window.open('${m.image}')" title="คลิกเพื่อเปิดดูรูปเต็ม">` : ''}
+                        </div>
+                        <span class="text-[9px] text-gray-500">${m.time}</span>
+                    </div>`;
+                } else {
+                    html += `<div class="flex flex-col items-end space-y-1">
+                        <span class="text-[9px] text-blue-400 font-bold">แอดมินตอบกลับ (คุณ):</span>
+                        <div class="bg-gold text-black p-2.5 rounded-l-xl rounded-br-xl max-w-[85%] font-medium">
+                            <p>${m.text}</p>
+                        </div>
+                        <span class="text-[9px] text-gray-500">${m.time}</span>
+                    </div>`;
+                }
+            });
+
+            if(msgs.length === 0) { html = '<p class="text-center text-gray-600 mt-8 text-xs">ไม่มีข้อความประวัติการแชท</p>'; }
+            box.innerHTML = html;
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendAdminChatMessage() {
+            const txt = document.getElementById('admin-chat-input').value.trim();
+            if(!txt || !adminSelectedUserUid) return;
+
+            db.users[adminSelectedUserUid].messages.push({
+                sender: 'admin',
+                text: txt,
+                image: null,
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            });
+            saveDB();
+            document.getElementById('admin-chat-input').value = '';
+            loadAdminChatThread();
+            if(session.currentUserUid === adminSelectedUserUid) { loadChatMessages(); } // Sync active support chat updates
+        }
+    </script>
+</body>
+</html>
